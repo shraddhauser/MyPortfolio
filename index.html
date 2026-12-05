@@ -1386,6 +1386,16 @@
       }
     }
   </style>
+  <!-- Vercel Web Analytics (free, cookie-free visitor counts). Only loads on the Vercel site. -->
+  <script>
+    if (location.hostname.endsWith('vercel.app')) {
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      const va = document.createElement('script');
+      va.defer = true;
+      va.src = '/_vercel/insights/script.js';
+      document.head.appendChild(va);
+    }
+  </script>
 </head>
 
 <body>
