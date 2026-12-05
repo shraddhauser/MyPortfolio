@@ -4,6 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Shraddha Pardeshi — AI/ML engineer building explainable systems, from lung cancer diagnostics (BlackboxMD) to emergency ambulance routing (AURUM).">
+  <meta property="og:title" content="Shraddha Pardeshi — AI/ML Engineer">
+  <meta property="og:description" content="AI/ML engineer building systems that explain themselves.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shraddhauser.github.io/MyPortfolio/">
+  <meta name="theme-color" content="#0b0909">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23b6808c' stroke-width='1.6'%3E%3Cellipse cx='16' cy='7' rx='3' ry='6'/%3E%3Cellipse cx='16' cy='25' rx='3' ry='6'/%3E%3Cellipse cx='7' cy='16' rx='6' ry='3'/%3E%3Cellipse cx='25' cy='16' rx='6' ry='3'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e8d08a'/%3E%3C/svg%3E">
   <title>Shraddha Pardeshi — AI/ML Engineer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,9 +138,44 @@
       color: var(--ink);
     }
 
+    .nav-toggle {
+      display: none;
+      background: none;
+      border: 0;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      letter-spacing: .04em;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
     @media (max-width:760px) {
+      .nav-toggle {
+        display: block;
+      }
+
       .nav-links {
         display: none;
+      }
+
+      nav.open {
+        mix-blend-mode: normal;
+        background: rgba(11, 9, 9, .96);
+        flex-wrap: wrap;
+      }
+
+      nav.open .nav-links {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        width: 100%;
+        padding: 24px 0 8px;
+      }
+
+      nav.open .nav-links a {
+        font-size: 16px;
+        color: var(--ink);
       }
     }
 
@@ -1359,7 +1401,8 @@
 
   <nav>
     <div class="nav-mark">Shraddha Pardeshi</div>
-    <ul class="nav-links">
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <ul class="nav-links" id="nav-links">
       <li><a href="#work">Work</a></li>
       <li><a href="#stack">Stack</a></li>
       <li><a href="#experience">Experience</a></li>
@@ -2038,28 +2081,58 @@
           return;
         }
 
+        const sendBtnHTML = 'Send message <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>';
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+
         try {
-          // Send with mode: 'no-cors' so browser security doesn't block Google Apps Script 302 redirects
-          await fetch(GOOGLE_SCRIPT_URL, {
+          // Simple CORS request (form-urlencoded, no custom headers): Apps Script answers through a
+          // redirect that allows any origin, so we can read its JSON reply and know if it really worked.
+          const res = await fetch(GOOGLE_SCRIPT_URL, {
             method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ name, email, subject, message }).toString()
+            body: new URLSearchParams({ name, email, subject, message }),
+            signal: controller.signal
           });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          let data;
+          try { data = await res.json(); } catch (_) { throw new Error('Unexpected reply from server'); }
+          if (!data || data.status !== 'ok') throw new Error((data && data.message) || 'Server reported an error');
 
           cfStatus.className = 'cf-status success';
           cfStatus.textContent = 'Message received — thank you! I\'ll be in touch soon.';
           contactForm.reset();
         } catch (err) {
-          cfStatus.className = 'cf-status error';
-          cfStatus.textContent = 'Unable to send message directly. Please email shraddhapardeshi723@gmail.com';
           console.error('Contact form submission error:', err);
+          const mailto = `mailto:shraddhapardeshi723@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)}`;
+          cfStatus.className = 'cf-status error';
+          cfStatus.textContent = (err.name === 'AbortError' ? 'The request timed out. ' : 'Sorry, your message could not be sent. ') + 'Your text is still here — ';
+          const link = document.createElement('a');
+          link.href = mailto;
+          link.textContent = 'send it by email instead';
+          link.style.textDecoration = 'underline';
+          cfStatus.appendChild(link);
+          cfStatus.appendChild(document.createTextNode('.'));
         } finally {
+          clearTimeout(timer);
           cfSubmitBtn.disabled = false;
-          cfSubmitBtn.innerHTML = 'Send message <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>';
+          cfSubmitBtn.innerHTML = sendBtnHTML;
         }
       });
     }
+
+    /* ---------------- mobile menu ---------------- */
+    (function () {
+      const nav = document.querySelector('nav');
+      const toggle = document.querySelector('.nav-toggle');
+      if (!nav || !toggle) return;
+      const setOpen = (open) => {
+        nav.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Close' : 'Menu';
+      };
+      toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+      nav.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+    })();
 
     /* ---------------- flagship bubble reveal ---------------- */
     document.querySelectorAll('.flagship').forEach((sec) => {
@@ -2277,7 +2350,14 @@
         particles = new THREE.Points(pGeo, pMat);
         group.add(particles);
 
+        fitToScreen();
         animate();
+      }
+
+      // shrink the flower on narrow (portrait) screens so it doesn't swamp the text
+      function fitToScreen() {
+        const aspect = hero.clientWidth / hero.clientHeight;
+        group.scale.setScalar(Math.min(1, Math.max(0.55, aspect / 1.1)));
       }
 
       function animate() {
@@ -2302,6 +2382,7 @@
         camera.aspect = hero.clientWidth / hero.clientHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(hero.clientWidth, hero.clientHeight);
+        fitToScreen();
       });
 
       // pause rendering when hero off screen (perf)

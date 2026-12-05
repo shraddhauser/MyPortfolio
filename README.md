@@ -14,8 +14,8 @@ Visit the live portfolio: [https://shraddhauser.github.io/MyPortfolio/](https://
 - **RSNA Knee MRI** — Multimodal deep learning pipeline fusing knee MRI scans with radiology reports for multi-label abnormality detection.
 
 ## 🛠️ Tech Stack & Features
-- **Frontend**: Vanilla HTML5, Modern CSS, Responsive Design System, GSAP & ScrollTrigger animations, Canvas particle network.
-- **Backend / Integrations**: Direct asynchronous Google Apps Script integration for message collection.
+- **Frontend**: Vanilla HTML5, Modern CSS, Responsive Design System, GSAP & ScrollTrigger animations, Three.js wireframe daisy hero.
+- **Backend / Integrations**: Contact form posts to a Google Apps Script web app (saves to Google Sheets + emails a notification) and reports failures with an email fallback.
 - **Design**: Dark theme with tailored glassmorphism, responsive typography, and mobile optimization.
 
 ---
