@@ -2330,7 +2330,7 @@
         // centre disc
         const centreGeo = new THREE.SphereGeometry(0.52, 12, 8);
         centreGeo.scale(1, 1, 0.45);
-        const centreMat = new THREE.MeshBasicMaterial({ color: silver, wireframe: true, transparent: true, opacity: 0.4 });
+        const centreMat = new THREE.MeshBasicMaterial({ color: 0xe8d08a, wireframe: true, transparent: true, opacity: 0.55 });  // soft yellow
         const centre = new THREE.Mesh(centreGeo, centreMat);
         centre.position.z = 0.12;
         daisy.add(centre);
