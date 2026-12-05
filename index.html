@@ -2283,7 +2283,7 @@
     (function () {
       const canvas = document.getElementById('hero-canvas');
       const hero = document.getElementById('hero');
-      let renderer, scene, camera, group, particles;
+      let renderer, scene, camera, group, daisy, particles;
       let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0;
       let running = true;
 
@@ -2302,17 +2302,38 @@
         const accent = new THREE.Color(0xb6808c);
         const silver = new THREE.Color(0xa9a6a2);
 
-        // wireframe icosahedron
-        const geo = new THREE.IcosahedronGeometry(2.1, 1);
-        const mat = new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.55 });
-        const mesh = new THREE.Mesh(geo, mat);
-        group.add(mesh);
+        // wireframe daisy
+        daisy = new THREE.Group();
+        group.add(daisy);
+        const petalMat = new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.42 });
+        const innerPetalMat = new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.22 });
 
-        // inner glow core
-        const coreGeo = new THREE.IcosahedronGeometry(1.15, 1);
-        const coreMat = new THREE.MeshBasicMaterial({ color: silver, wireframe: true, transparent: true, opacity: 0.25 });
-        const core = new THREE.Mesh(coreGeo, coreMat);
-        group.add(core);
+        function addPetals(n, len, width, base, cup, offset, material) {
+          const petalGeo = new THREE.SphereGeometry(1, 8, 6);
+          petalGeo.scale(width, len, 0.06);
+          for (let i = 0; i < n; i++) {
+            const pivot = new THREE.Group();
+            pivot.rotation.z = (i / n) * Math.PI * 2 + offset;
+            const hinge = new THREE.Group();
+            hinge.position.y = base;
+            hinge.rotation.x = cup;            // tilt tips toward the viewer (cupped flower)
+            const petal = new THREE.Mesh(petalGeo, material);
+            petal.position.y = len;
+            hinge.add(petal);
+            pivot.add(hinge);
+            daisy.add(pivot);
+          }
+        }
+        addPetals(16, 0.95, 0.26, 0.45, -0.22, 0, petalMat);                   // outer ring
+        addPetals(16, 0.7, 0.2, 0.4, -0.45, Math.PI / 16, innerPetalMat);      // inner ring, offset
+
+        // centre disc
+        const centreGeo = new THREE.SphereGeometry(0.52, 12, 8);
+        centreGeo.scale(1, 1, 0.45);
+        const centreMat = new THREE.MeshBasicMaterial({ color: silver, wireframe: true, transparent: true, opacity: 0.4 });
+        const centre = new THREE.Mesh(centreGeo, centreMat);
+        centre.position.z = 0.12;
+        daisy.add(centre);
 
         // particle cloud
         const pGeo = new THREE.BufferGeometry();
@@ -2339,8 +2360,9 @@
         requestAnimationFrame(animate);
         targetX += (mouseX - targetX) * 0.04;
         targetY += (mouseY - targetY) * 0.04;
-        group.rotation.y += 0.0022 + targetX * 0.0012;
-        group.rotation.x += 0.0009 + targetY * 0.0012;
+        daisy.rotation.z -= 0.004;                                   // spin the flower
+        group.rotation.y += ((targetX * 0.35 + 0.25) - group.rotation.y) * 0.05;  // gentle tilt toward mouse
+        group.rotation.x += ((targetY * 0.25 - 0.15) - group.rotation.x) * 0.05;
         particles.rotation.y -= 0.0007;
         renderer.render(scene, camera);
       }
