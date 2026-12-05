@@ -15,7 +15,7 @@ Visit the live portfolio: [https://shraddhauser.github.io/MyPortfolio/](https://
 
 ## 🛠️ Tech Stack & Features
 - **Frontend**: Vanilla HTML5, Modern CSS, Responsive Design System, GSAP & ScrollTrigger animations, Three.js wireframe daisy hero.
-- **Backend / Integrations**: Contact form posts to a Google Apps Script web app (saves to Google Sheets + emails a notification) and reports failures with an email fallback.
+- **Backend / Integrations**: Contact form posts to [Web3Forms](https://web3forms.com) (free, no backend), which emails each message; failures show an email fallback.
 - **Design**: Dark theme with tailored glassmorphism, responsive typography, and mobile optimization.
 
 ---

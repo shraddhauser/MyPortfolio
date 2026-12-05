@@ -1894,6 +1894,9 @@
             <path d="M7 17L17 7M17 7H8M17 7V16" />
           </svg>
         </button>
+        <!-- spam trap: hidden from people, bots tend to tick it -->
+        <input type="checkbox" id="cf-botcheck" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true"
+          style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <div class="cf-status" id="cf-status" role="alert"></div>
       </form>
       <footer>
@@ -1985,68 +1988,9 @@
       gsap.to(mid, { attr: { d: backD }, ease: 'none', scrollTrigger: { trigger: div, start: 'top bottom', end: 'bottom top', scrub: 1 } });
     });
 
-    /* ---------------- contact form → Google Sheets / Email (Apps Script) ---------------- */
-    /*
-      APPS SCRIPT CODE TO PASTE INTO GOOGLE APPS SCRIPT EDITOR:
-      -------------------------------------------------------
-      var SPREADSHEET_ID = '1X7bPrqAAgfwXl-mrxNn2hNG_ZjdId1N18gK2a7aFEG8';
-
-      function doPost(e) {
-        try {
-          var data = {};
-          if (e.postData && e.postData.contents) {
-            try {
-              data = JSON.parse(e.postData.contents);
-            } catch(pErr) {
-              data = e.parameter || {};
-            }
-          } else if (e.parameter) {
-            data = e.parameter;
-          }
-
-          var name = (data.name || (e.parameter && e.parameter.name) || 'Anonymous').trim();
-          var email = (data.email || (e.parameter && e.parameter.email) || 'Not provided').trim();
-          var subject = (data.subject || (e.parameter && e.parameter.subject) || 'Portfolio Inquiry').trim();
-          var message = (data.message || (e.parameter && e.parameter.message) || '').trim();
-
-          // 1. Write to Google Sheet by ID
-          var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-          var sheet = ss.getActiveSheet();
-          if (sheet.getLastRow() === 0) {
-            sheet.appendRow(['Timestamp (IST)', 'Name', 'Email', 'Subject', 'Message']);
-          }
-          sheet.appendRow([
-            new Date().toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}),
-            name, email, subject, message
-          ]);
-
-          // 2. Send instant Email Notification to your Gmail
-          MailApp.sendEmail({
-            to: 'shraddhapardeshi723@gmail.com',
-            subject: '📬 Portfolio Message: ' + subject,
-            body: 'You received a new message from your portfolio website!\n\n' +
-                  'Name: ' + name + '\n' +
-                  'Email: ' + email + '\n' +
-                  'Subject: ' + subject + '\n\n' +
-                  'Message:\n' + message + '\n\n' +
-                  'Time: ' + new Date().toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'})
-          });
-
-          return ContentService.createTextOutput(JSON.stringify({status:'ok', message:'Message received!'}))
-            .setMimeType(ContentService.MimeType.JSON);
-        } catch(err) {
-          return ContentService.createTextOutput(JSON.stringify({status:'error', message: err.toString()}))
-            .setMimeType(ContentService.MimeType.JSON);
-        }
-      }
-
-      function doGet(e) {
-        return ContentService.createTextOutput('Portfolio Backend is active and running!').setMimeType(ContentService.MimeType.TEXT);
-      }
-      -------------------------------------------------------
-    */
-
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbySWWtIeRFHdOsU9pk5vjyJ2-34dtlePErl18eZ3upuDGo0bfCvXJ6p-HSUIqc8YQgz/exec';
+    /* ---------------- contact form → Web3Forms (emails each message to Gmail) ---------------- */
+    // Public access key from web3forms.com — it is designed to be visible in page code.
+    const WEB3FORMS_ACCESS_KEY = 'REPLACE_WITH_WEB3FORMS_KEY';
 
     const contactForm = document.getElementById('contactForm');
     const cfStatus = document.getElementById('cf-status');
@@ -2073,7 +2017,7 @@
         cfStatus.textContent = '';
 
         // If script URL not configured, fall back to mailto
-        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes('REPLACE_WITH')) {
+        if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY.includes('REPLACE_WITH')) {
           const body = `Name: ${name}%0D%0AEmail: ${email}%0D%0A%0D%0A${encodeURIComponent(message)}`;
           window.location.href = `mailto:shraddhapardeshi723@gmail.com?subject=${encodeURIComponent(subject)}&body=${body}`;
           cfSubmitBtn.disabled = false;
@@ -2086,17 +2030,22 @@
         const timer = setTimeout(() => controller.abort(), 15000);
 
         try {
-          // Simple CORS request (form-urlencoded, no custom headers): Apps Script answers through a
-          // redirect that allows any origin, so we can read its JSON reply and know if it really worked.
-          const res = await fetch(GOOGLE_SCRIPT_URL, {
+          const res = await fetch('https://api.web3forms.com/submit', {
             method: 'POST',
-            body: new URLSearchParams({ name, email, subject, message }),
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              access_key: WEB3FORMS_ACCESS_KEY,
+              subject: 'Portfolio message: ' + subject,
+              from_name: 'Portfolio website',
+              name, email, message,
+              reason: subject,
+              botcheck: document.getElementById('cf-botcheck').checked
+            }),
             signal: controller.signal
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
           let data;
-          try { data = await res.json(); } catch (_) { throw new Error('Unexpected reply from server'); }
-          if (!data || data.status !== 'ok') throw new Error((data && data.message) || 'Server reported an error');
+          try { data = await res.json(); } catch (_) { throw new Error('Unexpected reply from server (HTTP ' + res.status + ')'); }
+          if (!res.ok || !data || data.success !== true) throw new Error((data && data.message) || ('HTTP ' + res.status));
 
           cfStatus.className = 'cf-status success';
           cfStatus.textContent = 'Message received — thank you! I\'ll be in touch soon.';
